@@ -1,0 +1,38 @@
+# Companies to pull jobs from directly via their ATS. These are the sources
+# where auto-apply actually works, because the application form is a known,
+# stable shape.
+#
+# Every slug below was verified live against the API on 2026-10-18. Coverage is
+# only as good as this list - add your own targets. Each entry is just the slug
+# from the company's career URL:
+#   greenhouse: boards.greenhouse.io/<SLUG>      -> boards-api.greenhouse.io/v1/boards/<SLUG>/jobs
+#   lever:      jobs.lever.co/<SLUG>             -> api.lever.co/v0/postings/<SLUG>.json
+#   ashby:      jobs.ashbyhq.com/<SLUG>          -> api.ashbyhq.com/posting-api/job-board/<SLUG>
+#
+# A slug that goes stale is not fatal - the source logs it and moves on.
+
+greenhouse:
+  - stripe
+  - datadog
+  - airtable
+  - samsara
+  - scaleai
+  - brex
+  - gusto
+  - checkr
+  - fivetran
+  - grafanalabs
+  - togetherai
+
+lever:
+  # Lever has largely emptied out for tech roles; these were the only slugs
+  # returning live postings when last probed (2026-10-18).
+  - palantir
+
+ashby:
+  - openai
+  - ramp
+  - notion
+  - deel
+  - linear
+  - runway

@@ -1,0 +1,113 @@
+# Copy this file to `profile.yaml` and fill it in. This is the agent's single
+# source of truth about you. It is used three ways:
+#   1. scoring  - does this job fit you?
+#   2. drafting - answers to application questions come ONLY from here
+#   3. applying - form fields are filled from here
+# The agent is instructed never to assert anything that is not in this file.
+
+name:
+  first: Mahesh
+  last: Jyothula
+
+contact:
+  email: you@example.com
+  phone: "+91 00000 00000"
+  location: Hyderabad, India
+  links:
+    linkedin: https://www.linkedin.com/in/yourhandle
+    github: https://github.com/yourhandle
+    portfolio: https://yourhandle.dev
+
+# ---------------------------------------------------------------------------
+# Career
+# ---------------------------------------------------------------------------
+summary: >
+  Backend and AI engineer. N years building production services in Python,
+  and LLM-powered agents in production.
+
+years_experience: 4
+target_roles:
+  - Backend Engineer
+  - Software Engineer
+  - AI Engineer
+  - Full Stack Engineer
+
+skills:
+  - python
+  - fastapi
+  - postgres
+  - sqlalchemy
+  - langgraph
+  - llm agents
+  - docker
+  - redis
+
+# Titles you do not want. Anything matching these is dropped before scoring.
+avoid:
+  - internship
+  - unpaid
+  - crypto
+
+# ---------------------------------------------------------------------------
+# Working conditions
+# ---------------------------------------------------------------------------
+work:
+  remote_ok: true
+  relocation_ok: false
+  work_auth: "Authorised to work in India; open to remote worldwide"
+  visa_sponsorship_required: false
+  notice_period: 30 days
+  expected_comp: "USD 60-90k for remote roles, or INR 30-45 LPA for India-based"
+
+# ---------------------------------------------------------------------------
+# Answers to the questions ATS forms ask over and over.
+# Keys are matched by keyword against the real form label at apply time.
+# Anything not covered here is flagged NEEDS_HUMAN instead of being guessed.
+# ---------------------------------------------------------------------------
+answers:
+  why_interested: >
+    I want to work on products where the engineering is the differentiator,
+    and where an engineer owns outcomes rather than tickets.
+  source: "Found the role through my own job search."
+  start_date: "30 days from offer."
+  salary_expectation: "See my expected compensation above."
+  sponsorship: "No visa sponsorship required."
+  relocation: "Not looking to relocate."
+  gender: "Male"
+  ethnicity: "Decline to self-identify"
+  veteran: "Not a veteran"
+  disability: "No"
+  referral: ""
+
+# ---------------------------------------------------------------------------
+# Resume variants. Put the PDFs in ./resumes/ and list them here.
+# The scorer picks the best-fitting one per job and records which it used.
+# ---------------------------------------------------------------------------
+resumes:
+  - name: backend
+    file: resumes/backend.pdf
+    tags: [python, fastapi, postgres, api, distributed]
+  - name: fullstack
+    file: resumes/fullstack.pdf
+    tags: [react, typescript, node, api, product]
+  - name: ai-engineer
+    file: resumes/ai-engineer.pdf
+    tags: [llm, agents, rag, langgraph, ml]
+
+# ---------------------------------------------------------------------------
+# Sources. Set false to turn one off entirely.
+# wellfound and talent500 are login-walled and scraped through your own browser
+# session - run `jobhunter login <source>` once first, and expect them to break.
+# ---------------------------------------------------------------------------
+sources:
+  remotive: true
+  remoteok: true
+  arbeitnow: true
+  jobicy: true
+  hackernews: true
+  yc: true
+  greenhouse: true
+  lever: true
+  ashby: true
+  wellfound: false
+  talent500: false

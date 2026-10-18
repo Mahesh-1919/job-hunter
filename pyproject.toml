@@ -1,0 +1,30 @@
+[project]
+name = "job-hunter-agent"
+version = "0.1.0"
+description = "Hunts jobs across boards and ATSes, scores them against your resume, drafts applications, and tracks what you sent."
+readme = "README.md"
+authors = [
+    { name = "Mahesh", email = "maheshjyothula23@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "langgraph>=1.0.0",
+    "langchain-groq>=0.3.0",
+    "httpx>=0.28.0",
+    "playwright>=1.49.0",
+    "pypdf>=5.0.0",
+    "pyyaml>=6.0.0",
+    "python-dotenv>=1.0.0",
+]
+
+[project.scripts]
+jobhunter = "job_hunter_agent.main:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.13,<0.13.0"]
+build-backend = "uv_build"
