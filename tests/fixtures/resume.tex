@@ -1,0 +1,207 @@
+\documentclass[a4paper,12pt]{article}
+
+\usepackage{latexsym}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{ragged2e}
+\usepackage[empty]{fullpage}
+\usepackage{wrapfig}
+\usepackage{lipsum}
+\usepackage{tabularx}
+\usepackage{titlesec}
+\usepackage{geometry}
+\usepackage{marvosym}
+\usepackage{verbatim}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage{fontawesome5}
+\usepackage{multicol}
+\usepackage{graphicx}
+\usepackage{cfr-lm}
+\usepackage[T1]{fontenc}
+\setlength{\multicolsep}{0pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\geometry{left=1.4cm, top=0.8cm, right=1.2cm, bottom=1cm}
+
+\usepackage[most]{tcolorbox}
+\tcbset{
+	frame code={},
+	center title,
+	left=0pt,
+	right=0pt,
+	top=0pt,
+	bottom=0pt,
+	colback=gray!20,
+	colframe=white,
+	width=\dimexpr\textwidth\relax,
+	enlarge left by=-2mm,
+	boxsep=4pt,
+	arc=0pt,outer arc=0pt,
+}
+
+\urlstyle{same}
+\raggedright
+\setlength{\tabcolsep}{0in}
+
+\titleformat{\section}{
+  \vspace{-4pt}\scshape\raggedright\large
+}{}{0em}{}[\color{black}\titlerule \vspace{-6pt}]
+
+% Custom commands
+\newcommand{\resumeItem}[2]{
+  \item{\textbf{#1}{\hspace{0.5mm}#2 \vspace{-0.5mm}}}
+}
+\newcommand{\resumePOR}[3]{
+\vspace{0.5mm}\item
+    \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
+        \textbf{#1}\hspace{0.3mm}#2 & \textit{\small{#3}}
+    \end{tabular*}
+    \vspace{-2mm}
+}
+\newcommand{\resumeSubheading}[4]{
+\vspace{0.5mm}\item
+    \begin{tabular*}{0.98\textwidth}[t]{l@{\extracolsep{\fill}}r}
+        \textbf{#1} & \textit{\footnotesize{#4}} \\
+        \textit{\footnotesize{#3}} &  \footnotesize{#2}\\
+    \end{tabular*}
+    \vspace{-2.4mm}
+}
+\newcommand{\resumeProject}[4]{
+\vspace{0.5mm}\item
+    \begin{tabular*}{0.98\textwidth}[t]{l@{\extracolsep{\fill}}r}
+        \textbf{#1} & \textit{\footnotesize{#3}} \\
+        \footnotesize{\textit{#2}} & \footnotesize{#4}
+    \end{tabular*}
+    \vspace{-6mm}
+}
+\newcommand{\resumeSubItem}[2]{\resumeItem{#1}{#2}\vspace{-4pt}}
+\renewcommand{\labelitemi}{$\vcenter{\hbox{\tiny$\bullet$}}$}
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=*,labelsep=0mm]}
+\newcommand{\resumeHeadingSkillStart}{\begin{itemize}[leftmargin=*,itemsep=1.7mm, rightmargin=2ex]}
+\newcommand{\resumeItemListStart}{\begin{justify}\begin{itemize}[leftmargin=3ex, rightmargin=2ex, noitemsep,labelsep=1.2mm,itemsep=0mm]\small}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}\vspace{0mm}}
+\newcommand{\resumeHeadingSkillEnd}{\end{itemize}\vspace{0mm}}
+\newcommand{\resumeItemListEnd}{\end{itemize}\end{justify}\vspace{-1mm}}
+\newcommand{\cvsection}[1]{%
+\vspace{2mm}
+\begin{tcolorbox}
+    \textbf{\Large #1}
+\end{tcolorbox}
+\vspace{-5mm}
+}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}%
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}%
+\newcolumntype{C}{>{\centering\arraybackslash}X}%
+
+%----- Personal Info -----
+\newcommand{\name}{JANE DOE\textwidth }
+\newcommand{\course}{Electronics and Communication Engineering}
+\newcommand{\phone}{9000000000}
+\newcommand{\emaila}{jane@example.com}
+\definecolor{mycolor}{RGB}{05,128,189}
+
+\begin{document}
+\fontfamily{cmr}\selectfont
+
+%---------- HEADING ----------
+\begin{center}
+    {\Huge \scshape \textcolor{mycolor}{\textbf{JANE DOE}}} \\ \vspace{1.0mm}
+    Gollaprolu, Andhra Pradesh \\ \vspace{1pt}
+    \raisebox{-0.1\height}\faPhone\ \underline{+91-9000000000} ~
+    \href{mailto:jane@example.com}{\raisebox{-0.2\height}\faEnvelope\  \underline{jane@example.com}} ~
+    \href{https://www.linkedin.com/in/mahesh-jyothula-751138236/}{\faLinkedin\ \underline{LinkedIn}} ~
+    \href{https://github.com/Mahesh-1919}{\faGithub\ \underline{GitHub}} ~
+    \href{https://www.maheshh.in/}{\underline{Portfolio}}
+\end{center}
+
+\vspace{-3mm}
+\section{ \textcolor{mycolor}{\textbf{Professional Summary}}}
+Full Stack Software Engineer with 2 years of experience designing and deploying scalable backend systems and high-performance web/mobile applications. Expert in modern JavaScript frameworks (React, Node.js, NestJS), cloud-native microservices on AWS, Proven track record of optimizing API latency, architecting robust database schemas, and implementing offline-first, high-throughput architectures.
+
+\vspace{-3mm}
+%----------- SKILLS -----------
+\section{\textcolor{mycolor}{\textbf{Technical Skills}}}
+\vspace{1.0mm}
+\begin{itemize}[leftmargin=0.05in, label={}]
+    \item{
+        \textbf{Languages:} Python, JavaScript, TypeScript \\
+        \textbf{Frontend:} HTML, CSS, React.js, React Native, Next.js, Tailwind CSS \\
+        \textbf{Backend:} Node.js, Express.js, FastAPI, Nest.js, Prisma ORM, Postgres, Clickhouse, MongoDB, Redis, Websockets, Microservices \\
+        \textbf{Others:} AWS (EC2, S3, RDS, Lambda, API Gateway, SQS, Kinesis Data Streams, Cloudwatch, IOT Core), Docker, Git, GitHub, N8N, Grafana \\
+
+    }
+\end{itemize}
+\vspace{-3mm}
+
+%----------- WORK EXPERIENCE -----------
+\section{\textcolor{mycolor}{\textbf{Work Experience}}}
+\resumeSubHeadingListStart
+    \resumeSubheading
+      {Software Development Engineer I}{Bengaluru, India}
+      {Techlanz Pvt. Ltd.}{Aug 2024 – Present}
+      \resumeItemListStart
+        \item \textbf{Architected and scaled} full-stack web applications using \textbf{Next.js, NestJS, and Node.js}, achieving a 30\% increase in feature delivery velocity through optimized \textbf{CI/CD pipelines} and modular architecture.
+        \item Engineered a high-fidelity \textbf{Battery Digital Twin} platform, utilizing \textbf{real-time data streaming} and predictive analytics to drive actionable insights for battery health monitoring.
+        \item Designed \textbf{high-concurrency RESTful APIs} leveraging \textbf{Prisma ORM and NestJS}; optimized database queries and \textbf{caching strategies} to reduce latency by 25\% and enhance system \textbf{throughput}.
+        \item Built \textbf{low-latency backend services} using \textbf{Redis} for distributed caching and asynchronous task queues, ensuring high availability under heavy workloads.
+        \item Developed cross-platform mobile solutions with \textbf{React Native}, implementing robust \textbf{IoT integration} to bridge mobile interfaces with complex hardware telemetry.
+        \item Configured \textbf{AWS IoT Core} for secure, scalable \textbf{MQTT-based} telemetry ingestion from edge devices, ensuring data integrity and reliable real-time communication.
+        \item Managed and deployed cloud-native applications on AWS (EC2, S3, RDS, Lambda, API Gateway, SQS); optimized deployment cycles for high availability and global scalability..
+      \resumeItemListEnd
+\resumeSubHeadingListEnd
+\vspace{-3mm}
+
+
+%----------- PROJECTS -----------
+\section{ \textcolor{mycolor}{\textbf{Projects}}}
+\resumeSubHeadingListStart
+
+  \resumeProject
+    {End-to-End Recruitment Management Dashboard}{}
+    {}{}
+    \resumeItemListStart
+      \item Developed a comprehensive recruitment dashboard for HR teams, with interview scheduling, profile validation, and job post management.
+      \item Integrated Google Calendar APIs for real-time scheduling and reminders.
+      \item \textbf{Tech Stack:} Next.js, Node.js, Express, MongoDB, Prisma, Tailwind CSS, Google Calendar API
+    \resumeItemListEnd
+    \vspace{-2mm}
+
+\resumeProject
+  {Real-Time IoT ETL Pipeline}{}
+  {}{}
+  \resumeItemListStart
+    \item Developed a real-time ETL pipeline to ingest and process data from IoT devices using AWS IoT Core, \textbf{Kinesis Data Streams}, and Flink.
+    \item Streamed raw data to S3 and stored processed data in \textbf{ClickHouse} for analytics.
+    \item \textbf{Tech Stack:} AWS IoT Core, Kinesis Data Streams, Apache Flink, ClickHouse, AWS S3
+  \resumeItemListEnd
+  \vspace{-2mm}
+
+\resumeProject
+    {FitSync --- Fitness \& Diet Tracker App}{}
+    {}{}
+    \resumeItemListStart
+      \item Built a cross-platform app to track daily workouts and diet using Appwrite.
+      \item Integrated Android Health Connect to sync data from other fitness and watch apps.
+      \item \textbf{Tech Stack:} React Native, TypeScript, Appwrite, Android Health Connect
+    \resumeItemListEnd
+    \vspace{-2mm}
+
+\resumeSubHeadingListEnd
+
+%----------- EDUCATION -----------
+% \section{ \textcolor{mycolor}{\textbf{Education}}}
+% \resumeSubHeadingListStart
+%   \resumeSubheading
+%     {Aditya College of Engineering, Surampalem}{CGPA: 8.0}
+%     {B.Tech in Electronics and Communication Engineering} {2021-2024}
+%   \resumeSubheading
+%     {Aditya Polytechnic College, Surampalem}{Percentage: 94\%}
+%     {Diploma in Electronics and Communication Engineering} {2018-2021}
+% \resumeSubHeadingListEnd
+
+\end{document}
