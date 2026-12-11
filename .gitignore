@@ -12,3 +12,5 @@ data/
 # your real resume and profile
 resumes/*.pdf
 profile.yaml
+resumes/*.tex
+data/tailored/

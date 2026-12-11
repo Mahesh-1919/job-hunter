@@ -6,6 +6,8 @@ Nothing here submits an application except `approve`. The hunt pipeline is read-
 from __future__ import annotations
 
 import argparse
+from urllib.parse import urlparse
+from dataclasses import asdict
 import html
 import json
 import os
@@ -16,7 +18,7 @@ import time
 from pathlib import Path
 
 from . import apply as applicant
-from . import db, drafting, graph
+from . import db, graph
 from .llm import make_llm
 from .models import Job
 from .profile import load_profile
@@ -27,8 +29,6 @@ DEFAULT_DB = "data/jobhunter.db"
 
 # Where each source's own site lives, so `login` can open the right page.
 LOGIN_URLS = {
-    "wellfound": "https://wellfound.com/login",
-    "talent500": "https://www.talent500.co/login",
     "linkedin": "https://www.linkedin.com/login",
 }
 
@@ -88,9 +88,10 @@ def cmd_hunt(args) -> int:
     floor = args.min_score if args.min_score is not None else int(os.getenv("MIN_SCORE", "70"))
 
     print(f"hunting (score floor {floor})")
-    queued = graph.run_hunt(llm, conn, profile, sources=sources, min_score=floor)
+    queued = graph.run_hunt(llm, conn, profile, sources=sources, min_score=floor,
+                            max_tailor=args.max_tailor, min_ats=args.min_ats)
 
-    print(f"\n{len(queued)} application(s) drafted")
+    print(f"\n{len(queued)} application(s) ready, each with its own tailored resume")
     if queued:
         print("review them with:  jobhunter queue")
     return 0
@@ -108,14 +109,13 @@ def cmd_queue(args) -> int:
             [
                 str(r["id"]),
                 str(r["score"]),
+                f"{r['ats_before']}→{r['ats_after']}",
                 _job(conn, r["job_id"])["company"],
                 _job(conn, r["job_id"])["title"][:44],
-                r["resume_variant"],
-                "YES" if r["needs_human"] else "",
             ]
             for r in rows
         ],
-        ["id", "score", "company", "title", "resume", "manual"],
+        ["id", "fit", "ATS", "company", "title"],
     )
     print(table)
     print("\ninspect with `jobhunter show <id>`, submit with `jobhunter approve <id>`")
@@ -123,8 +123,8 @@ def cmd_queue(args) -> int:
 
 
 def _job(conn, job_id: int) -> dict:
-    row = db.get_job(conn, job_id)
-    return dict(row) if row else {}
+    job = db.get_job(conn, job_id)
+    return asdict(job) if job else {}
 
 
 def cmd_show(args) -> int:
@@ -140,11 +140,13 @@ def cmd_show(args) -> int:
     print(f"  url       {job.get('url')}")
     print(f"  source    {job.get('source')}  ats={job.get('ats') or 'native'}")
     print(f"  status    {app['status']}    score={app['score']}")
-    print(f"  resume    {app['resume_variant']}")
+    print(f"  resume    {app['resume_pdf'] or app['resume_variant']}")
+    print(f"  ATS       {app['ats_before']} -> {app['ats_after']}" + (f"   added: {app['added']}" if app["added"] else ""))
     print(f"  why       {app['reasons']}")
     if app["missing"]:
-        print(f"  gaps      {app['missing']}")
-    print(f"\n--- cover letter ---\n{app['cover_letter']}\n")
+        print(f"  gaps      {app['missing']}   (not on your resume, not claimed)")
+    if app["cover_letter"]:
+        print(f"\n--- cover letter ---\n{app['cover_letter']}\n")
     if answers:
         print("--- answers ---")
         for k, v in answers.items():
@@ -170,6 +172,11 @@ def cmd_approve(args) -> int:
         print("nothing queued")
         return 0
 
+    try:
+        llm = make_llm()  # answers free-text questions the profile does not cover
+    except RuntimeError:
+        llm = None
+
     ok = failed = 0
     for index, app_id in enumerate(targets, 1):
         app = db.get_application(conn, app_id)
@@ -177,10 +184,13 @@ def cmd_approve(args) -> int:
             print(f"  ! no application {app_id}")
             continue
         job = db.get_job(conn, app["job_id"])
-        variant = profile.resume(app["resume_variant"])
-        resume = variant.path if variant else None
+        if app["status"] == "applied" or (not args.dry_run and db.already_applied(conn, job)):
+            reason = "already applied" if app["status"] == "applied" else db.already_applied(conn, job)
+            print(f"[{index}/{len(targets)}] {job.title[:50]} - SKIPPED: {reason}")
+            continue
+        resume = Path(app["resume_pdf"]) if app["resume_pdf"] else None
 
-        print(f"[{index}/{len(targets)}] {job['title'][:50]} — {job['company']}")
+        print(f"[{index}/{len(targets)}] {job.title[:50]} — {job.company}")
         try:
             report = applicant.apply_to_job(
                 job,
@@ -189,6 +199,8 @@ def cmd_approve(args) -> int:
                 app["cover_letter"],
                 resume,
                 dry_run=args.dry_run,
+                llm=llm,
+                allow_ai_answers=args.allow_ai_answers,
             )
         except Exception as exc:
             db.set_error(conn, app_id, str(exc))
@@ -201,10 +213,14 @@ def cmd_approve(args) -> int:
             print(f"    ✓ {line}")
         for line in report["unfilled"]:
             print(f"    ? {line}")
+        for question, text in (report.get("ai_answers") or {}).items():
+            print(f"    AI-written answer to '{question[:60]}':\n      {text}")
+        if resume:
+            print(f"    resume: {'uploaded' if report.get('resume_uploaded') else 'NOT CONFIRMED on the page'}")
         print(f"    screenshot: {report['screenshot']}")
 
         if report.get("submitted"):
-            db.set_status(conn, app_id, "applied", f"resume={app['resume_variant']}")
+            db.set_status(conn, app_id, "applied", f"resume={app['resume_pdf']}")
             ok += 1
             print("    → submitted")
         else:
@@ -260,55 +276,82 @@ def cmd_apply(args) -> int:
     raw = re.search(r"<title[^>]*>(.*?)</title>", text, re.S | re.I)
     page_title = html.unescape(re.sub(r"\s+", " ", raw.group(1))).strip() if raw else args.url
     title = re.split(r"\s+[-|–—]\s+", page_title)[0].strip() or args.url
+    title = re.sub(r"^(job application for|apply(ing)? (to|for))\s+", "", title, flags=re.I)
 
-    host = re.sub(r"^www\.", "", re.sub(r"://.*$", "", args.url))
+    host = re.sub(r"^www\.", "", urlparse(args.url).netloc)
     job = Job(
         source=f"manual-{host}",
         external_id=args.url,
         title=title,
         company="",
         url=args.url,
-        description=strip_html(text)[:3000],
+        description=strip_html(text)[:12000],
     )
 
     profile = _profile()
     conn = _conn(args)
+    job.description = job.description or ""
     job_id = db.upsert_job(conn, job)
 
-    print(f"scoring {title[:60]}...")
-    from .scoring import score_jobs
-
+    print(f"tailoring your resume to: {title[:60]}...")
     llm = make_llm()
-    scores = score_jobs(llm, profile, [job])
-    score = scores.get(job.key, {})
-
-    best = score.get("best_resume") or (profile.resumes[0].name if profile.resumes else "")
-    try:
-        draft = drafting.draft_application(llm, profile, job, best)
-    except ValueError as exc:
-        print(f"could not draft: {exc}")
-        return 1
-
-    app_id = db.create_application(
-        conn,
-        job_id,
-        score=score.get("score", 0),
-        reasons=score.get("reasons", ""),
-        missing="; ".join(score.get("missing", [])),
-        resume_variant=draft["resume_variant"],
-        cover_letter=draft["cover_letter"],
-        answers=drafting.answers_json(draft["answers"]),
-    )
+    app_id = graph.tailor_job(llm, conn, profile, job, job_id, {}, args.min_ats)
     conn.commit()
 
     if not app_id:
-        print("this job is already in the queue")
+        row = conn.execute("SELECT id FROM applications WHERE job_id=?", (job_id,)).fetchone()
+        print(f"already queued as #{row['id']}" if row else "not queued (see the reason above)")
         return 0
 
-    print(f"queued as #{app_id} (score {score.get('score', 0)}) - `jobhunter show {app_id}`")
+    app = db.get_application(conn, app_id)
+    print(f"queued as #{app_id}  ATS {app['ats_before']}→{app['ats_after']} - `jobhunter show {app_id}`")
     if args.now:
         args.id, args.dry_run = str(app_id), args.dry_run
         return cmd_approve(args)
+    return 0
+
+
+def cmd_tailor(args) -> int:
+    """Tailor the LaTeX resume to one job: show before/after ATS score, write the PDF."""
+    from . import jd as jdmod
+    from .tailor import tailor
+
+    profile = _profile()
+    if args.jd_file:
+        text, title = Path(args.jd_file).read_text(), args.title or ""
+    else:
+        if not args.url:
+            print("give a job URL, or --jd-file")
+            return 1
+        title, text = jdmod.fetch_jd(args.url)
+        title = args.title or title
+    if len(text) < 300:
+        print("couldn't read a job description from that page (it is probably rendered by JavaScript).\n"
+              "  paste the JD into a file and run:  jobhunter tailor --jd-file jd.txt --title \"Backend Engineer\"")
+        return 1
+
+    llm = make_llm()
+    print("analyzing the job description...")
+    try:
+        jd = jdmod.analyze_jd(llm, text, title)
+    except ValueError as exc:
+        print(f"skipping: {exc} (the posting names no concrete technologies to match)")
+        return 1
+    print(f"  {jd.title}\n  required : {', '.join(jd.required)}\n  preferred: {', '.join(jd.preferred)}")
+
+    slug = re.sub(r"[^a-z0-9]+", "-", f"{jd.title}".lower()).strip("-")[:40] or "job"
+    out = Path("data/tailored") / f"{slug}-{time.strftime('%m%d-%H%M%S')}"
+    print("tailoring (compiles the resume, ~10s per pass)...")
+    res = tailor(llm, Path(profile.resume_tex), jd, profile.skills + profile.skills_extra, out)
+
+    print(f"\nATS score  {res.before.score}  ->  {res.after.score}")
+    if res.added:
+        print(f"added      : {', '.join(res.added)}")
+    if res.gaps:
+        print(f"not on your resume and not claimed (honest gaps): {', '.join(res.gaps)}")
+    for note in res.notes:
+        print(f"note       : {note}")
+    print(f"\nresume     : {res.pdf_path}\ntex        : {res.tex_path}")
     return 0
 
 
@@ -332,9 +375,17 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("init", parents=[common],
                    help="create profile.yaml, resumes/ and .env from the examples").set_defaults(fn=cmd_init)
 
+    p = sub.add_parser("tailor", parents=[common], help="tailor the LaTeX resume to one job and show the ATS score")
+    p.add_argument("url", nargs="?", help="job posting URL")
+    p.add_argument("--jd-file", help="read the job description from a text file instead of a URL")
+    p.add_argument("--title", help="role title, if the page does not give one")
+    p.set_defaults(fn=cmd_tailor)
+
     p = sub.add_parser("hunt", parents=[common], help="run the pipeline and fill the review queue")
     p.add_argument("--sources", help="comma list, e.g. remotive,greenhouse - default: whatever profile.yaml enables")
     p.add_argument("--min-score", type=int, help="shortlist floor (default MIN_SCORE in .env, else 70)")
+    p.add_argument("--max-tailor", type=int, default=10, help="tailor at most this many jobs per run (Groq free tier is rate-limited)")
+    p.add_argument("--min-ats", type=int, default=60, help="queue only jobs whose tailored resume scores at least this (default 60)")
     p.set_defaults(fn=cmd_hunt)
 
     sub.add_parser("queue", parents=[common],
@@ -348,6 +399,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("approve", parents=[common], help="fill and submit real application forms")
     p.add_argument("id", help="application id, comma list, or `all`")
     p.add_argument("--dry-run", action="store_true", help="fill everything and screenshot, submit nothing")
+    p.add_argument("--allow-ai-answers", action="store_true",
+                   help="submit even when a free-text answer was written by the model (review it first)")
     p.set_defaults(fn=cmd_approve)
 
     p = sub.add_parser("status", parents=[common], help="application tracking")
@@ -361,10 +414,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(fn=cmd_login)
 
     p = sub.add_parser("apply", parents=[common],
-                       help="draft a single job from a URL you found yourself")
+                       help="tailor a resume to one job URL and queue it")
     p.add_argument("url")
-    p.add_argument("--now", action="store_true", help="submit it immediately after drafting")
+    p.add_argument("--now", action="store_true", help="submit it immediately after tailoring")
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--min-ats", type=int, default=0, help="skip if the tailored resume scores below this (default: always queue)")
+    p.add_argument("--allow-ai-answers", action="store_true", help="submit even when a free-text answer was model-written")
     p.set_defaults(fn=cmd_apply)
 
     return parser

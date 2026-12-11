@@ -40,6 +40,10 @@ CREATE TABLE IF NOT EXISTS applications (
     error           TEXT NOT NULL DEFAULT '',
     created_at      TEXT NOT NULL DEFAULT (datetime('now')),
     submitted_at    TEXT,
+    resume_pdf      TEXT NOT NULL DEFAULT '',
+    ats_before      INTEGER NOT NULL DEFAULT 0,
+    ats_after       INTEGER NOT NULL DEFAULT 0,
+    added           TEXT NOT NULL DEFAULT '',
     UNIQUE (job_id)
 );
 
@@ -59,7 +63,25 @@ def connect(path: str | Path = "data/jobhunter.db") -> sqlite3.Connection:
     conn = sqlite3.connect(path)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
+    _migrate(conn)
     return conn
+
+
+_NEW_COLUMNS = {
+    "resume_pdf": "TEXT NOT NULL DEFAULT ''",
+    "ats_before": "INTEGER NOT NULL DEFAULT 0",
+    "ats_after": "INTEGER NOT NULL DEFAULT 0",
+    "added": "TEXT NOT NULL DEFAULT ''",
+}
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    """Add columns introduced after a database was first created."""
+    have = {r["name"] for r in conn.execute("PRAGMA table_info(applications)")}
+    for name, ddl in _NEW_COLUMNS.items():
+        if name not in have:
+            conn.execute(f"ALTER TABLE applications ADD COLUMN {name} {ddl}")
+    conn.commit()
 
 
 # --------------------------------------------------------------------------- jobs
@@ -116,21 +138,37 @@ def create_application(
     conn: sqlite3.Connection, job_id: int, *, score: int = 0, reasons: str = "",
     missing: str = "", resume_variant: str = "", cover_letter: str = "",
     answers: str = "{}", needs_human: bool = False,
+    resume_pdf: str = "", ats_before: int = 0, ats_after: int = 0, added: str = "",
 ) -> int | None:
     """Returns the new id, or None if this job is already in the queue."""
     try:
         cur = conn.execute(
             """INSERT INTO applications
                  (job_id, score, reasons, missing, resume_variant, cover_letter,
-                  answers, needs_human)
-               VALUES (?,?,?,?,?,?,?,?)""",
+                  answers, needs_human, resume_pdf, ats_before, ats_after, added)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
             (job_id, score, reasons, missing, resume_variant, cover_letter,
-             answers, int(needs_human)),
+             answers, int(needs_human), resume_pdf, ats_before, ats_after, added),
         )
     except sqlite3.IntegrityError:
         return None
-    add_event(conn, int(cur.lastrowid), "queued", "drafted by hunter")
+    add_event(conn, int(cur.lastrowid), "queued", "tailored by hunter")
     return int(cur.lastrowid)
+
+
+def already_applied(conn: sqlite3.Connection, job: Job) -> str | None:
+    """Reason this job must not be submitted again, or None. Employers blacklist repeat applicants."""
+    url = normalize_url(job.url)
+    rows = conn.execute(
+        """SELECT a.id, j.url, j.company, j.title FROM applications a JOIN jobs j ON j.id = a.job_id
+           WHERE a.status = 'applied' OR a.submitted_at IS NOT NULL"""
+    )
+    for r in rows:
+        if normalize_url(r["url"]) == url:
+            return f"already applied to this posting (application #{r['id']})"
+        if job.company and r["company"].lower() == job.company.lower() and r["title"].lower() == job.title.lower():
+            return f"already applied to this role at {job.company} (application #{r['id']})"
+    return None
 
 
 def get_application(conn: sqlite3.Connection, app_id: int) -> sqlite3.Row | None:

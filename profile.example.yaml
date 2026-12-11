@@ -13,6 +13,7 @@ contact:
   email: you@example.com
   phone: "+91 00000 00000"
   location: Hyderabad, India
+  country: India
   links:
     linkedin: https://www.linkedin.com/in/yourhandle
     github: https://github.com/yourhandle
@@ -26,11 +27,20 @@ summary: >
   and LLM-powered agents in production.
 
 years_experience: 4
+current_title: Backend Engineer
+current_company: Your Company
 target_roles:
   - Backend Engineer
   - Software Engineer
   - AI Engineer
   - Full Stack Engineer
+
+# Skills you really have that the resume does not list. The tailor may add these
+# to a tailored resume; it can never add anything that is in neither place.
+skills_extra: []
+
+# The LaTeX master the tailor edits (one per job; the master is never modified).
+resume_tex: resumes/master.tex
 
 skills:
   - python
@@ -65,6 +75,7 @@ work:
 # Anything not covered here is flagged NEEDS_HUMAN instead of being guessed.
 # ---------------------------------------------------------------------------
 answers:
+  tech_stack: "Python, FastAPI, PostgreSQL, Docker, Redis"
   why_interested: >
     I want to work on products where the engineering is the differentiator,
     and where an engineer owns outcomes rather than tickets.
@@ -96,8 +107,6 @@ resumes:
 
 # ---------------------------------------------------------------------------
 # Sources. Set false to turn one off entirely.
-# wellfound and talent500 are login-walled and scraped through your own browser
-# session - run `jobhunter login <source>` once first, and expect them to break.
 # ---------------------------------------------------------------------------
 sources:
   remotive: true
@@ -109,5 +118,3 @@ sources:
   greenhouse: true
   lever: true
   ashby: true
-  wellfound: false
-  talent500: false
