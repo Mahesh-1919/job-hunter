@@ -7,7 +7,7 @@ import httpx
 _client = httpx.Client(
     timeout=30,
     follow_redirects=True,
-    headers={"User-Agent": "job-hunter-agent/0.1 (personal job search, contact: maheshjyothula23@gmail.com)"},
+    headers={"User-Agent": "job-hunter-agent/0.1"},
 )
 
 

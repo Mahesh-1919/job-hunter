@@ -20,8 +20,6 @@ DEFAULT_SOURCES = {
     "greenhouse": True,
     "lever": True,
     "ashby": True,
-    "wellfound": False,
-    "talent500": False,
 }
 
 # Cap per resume so a 12-page CV does not blow the scoring prompt.
@@ -72,6 +70,16 @@ def load_profile(path: str = "profile.yaml") -> Profile:
             )
         )
 
+    resume_tex = data.get("resume_tex") or "resumes/master.tex"
+    if not resumes and (root / resume_tex).exists():
+        from .latex_resume import plain_text
+
+        # One LaTeX master. Its text is what the fit-scorer reads.
+        resumes.append(ResumeVariant(
+            name="master", path=root / resume_tex,
+            text=plain_text((root / resume_tex).read_text())[:_TEXT_LIMIT],
+        ))
+
     sources = dict(DEFAULT_SOURCES)
     sources.update(data.get("sources") or {})
 
@@ -86,9 +94,14 @@ def load_profile(path: str = "profile.yaml") -> Profile:
         years_experience=int(data.get("years_experience") or 0),
         target_roles=list(data.get("target_roles") or []),
         skills=list(data.get("skills") or []),
+        skills_extra=list(data.get("skills_extra") or []),
         avoid=list(data.get("avoid") or []),
         work=data.get("work") or {},
         answers={k: str(v) for k, v in (data.get("answers") or {}).items()},
         resumes=resumes,
         sources=sources,
+        resume_tex=resume_tex,
+        country=contact.get("country", ""),
+        current_title=str(data.get("current_title") or ""),
+        current_company=str(data.get("current_company") or ""),
     )

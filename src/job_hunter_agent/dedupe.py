@@ -8,6 +8,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 _TRACKING = {
     "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content",
     "gclid", "fbclid", "ref", "ref_src", "source", "mc_cid", "mc_eid",
+    "gh_src", "lever-source", "lever-origin", "src", "utm_id",
 }
 
 _SLUG_NOISE = re.compile(r"[^a-z0-9]+")

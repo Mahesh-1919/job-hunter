@@ -14,6 +14,8 @@ class HuntState(TypedDict, total=False):
     # run options
     sources: list[str]
     min_score: int
+    max_tailor: int
+    min_ats: int
 
     # pipeline
     jobs: list[Job]

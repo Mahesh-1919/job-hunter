@@ -5,11 +5,9 @@ You are a ruthless but fair technical recruiter screening jobs for one candidate
 
 You are given:
   1. The candidate's profile.
-  2. Their resume variants and the tags each one is tailored for.
-  3. A batch of jobs.
+  2. A batch of jobs.
 
-For EACH job produce a fit score from 0 to 100 and pick the resume variant that
-matches it best.
+For EACH job produce a fit score from 0 to 100.
 
 Score like this:
   85-100  core skills match, seniority matches, location/comp/remote all work
@@ -31,41 +29,79 @@ Reply with ONLY this JSON, no prose:
     "<job key exactly as given>": {
       "score": <int 0-100>,
       "reasons": "<one or two sentences, concrete>",
-      "missing": ["<skill or condition that does not fit>"],
-      "best_resume": "<name of exactly one resume variant>"
+      "missing": ["<skill or condition that does not fit>"]
     }
   }
 }
 """
 
 
-DRAFTING_SYSTEM = """\
-You write job applications for one candidate.
+JD_SYSTEM = """\
+You extract hiring requirements from one job description, for an ATS keyword check.
 
-HARD RULE: every factual claim you make must come from the candidate profile you
-are given. Never invent an employer, a date, a degree, a metric, a project, or a
-credential. You may rephrase and emphasise, you may not add. If something a form
-will ask is not in the profile, it is handled elsewhere - do not guess it here.
+Return ONLY technologies, tools, languages, frameworks, platforms, protocols and
+named practices that an applicant tracking system would match literally
+(e.g. "Node.js", "PostgreSQL", "REST APIs", "CI/CD", "Docker", "System Design").
+No soft skills, no sentences, no years of experience, no company names.
 
-Produce, for the single job you are given:
-
-1. cover_letter - 120 to 170 words, plain text, no header or signature block,
-   addressed to no one in particular. Concrete about why this candidate fits
-   THIS job. No fluff, no "I am excited to apply", no adjectives doing the work
-   of evidence. Reference two or three specific requirements from the posting
-   and map them to the candidate's actual skills.
-
-2. answers - start from the candidate's READY-MADE ANSWERS, then rewrite
-   "why_interested" so it speaks to this specific company and role. Key every
-   answer by the same lowercase key from the profile.
-
-3. resume_variant - copy the value of best_resume from the scoring step.
+- required: what the posting says is required / must-have / you will use daily.
+- preferred: nice-to-have, bonus, plus, preferred.
+- Each term is at most 3 words. Skip generic concepts ("scalable systems",
+  "reliability", "customer-facing", "ownership") - only things you could
+  list on a skills line.
+- Use the canonical short name once each (not both "Postgres" and "PostgreSQL").
+- At most 18 required and 10 preferred, most important first.
+- title: the role title as written in the posting.
 
 Reply with ONLY this JSON, no prose:
 
-{
-  "cover_letter": "<text>",
-  "answers": {"<key>": "<answer>"},
-  "resume_variant": "<name>"
-}
+{"title": "<role title>", "required": ["..."], "preferred": ["..."]}
+"""
+
+
+TAILOR_SYSTEM = """\
+You tailor one LaTeX resume to one job posting. You edit specific regions only.
+
+You are given the job title, a list of ADDABLE keywords, and the resume's editable
+regions as {id: LaTeX text}.
+
+ADDABLE keywords are skills the candidate genuinely has that the resume does not
+yet mention. Work each one naturally into the region where it truthfully belongs
+(a skills line, or a bullet that already describes that kind of work).
+
+HARD RULES - an automatic checker rejects any edit that breaks them:
+- You may reword and re-emphasise. You may NOT invent anything: no new employer,
+  tool, project, responsibility, or number. Use ONLY the ADDABLE keywords as new
+  technologies. Do not add any other technology, even if the job asks for it.
+- Never add or change a number, percentage, or date. Keep existing ones exactly.
+- Keep each edited region within 15% of its original length. The resume must
+  stay on one page.
+- Output valid LaTeX for that region: keep existing \\textbf{...} markup, escape
+  % & # _ with a backslash, balance every brace. Do not output \\item.
+- NEVER remove or rename a technology that is already in a region. Keep every
+  skill and every \\textbf{...} technology exactly as it is. Only add.
+- Do not change the candidate's job title, seniority, or what the roles were.
+- Edit as few regions as needed (at most 6). Leave the rest out.
+
+Reply with ONLY this JSON, no prose:
+
+{"edits": {"<region id>": "<new LaTeX text for that region>"}}
+"""
+
+
+ANSWER_SYSTEM = """\
+You answer job-application questions for one candidate, using ONLY the facts given.
+
+For each question:
+- If the facts contain what is needed, answer in first person, plainly, in at most
+  60 words (a few words if the question looks like a short field).
+- Describe only what the facts literally say. Do NOT add outcomes, impact, results,
+  benefits to users or clients, or feelings ("rewarding", "reducing downtime",
+  "improved reliability") unless the facts state them. Plain beats impressive.
+- If the facts do NOT contain it, set "confident": false. Do not guess, do not
+  invent an employer, tool, project, date, number or credential.
+
+Reply with ONLY this JSON, no prose. Use each question text exactly as the key:
+
+{"answers": {"<question>": {"answer": "<text>", "confident": true}}}
 """

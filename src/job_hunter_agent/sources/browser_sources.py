@@ -1,10 +1,4 @@
-"""Login-walled boards driven through your own browser session.
-
-shortcut: these two are DOM scrapers, so they break when the sites restyle, and
-automating them can get the account restricted. They are off by default
-(profile.yaml `sources:`). The reliable path for both is finding the job in a
-browser yourself and running `jobhunter apply <url>`.
-"""
+"""Browser helper plus the YC scraper (client-rendered, no login)."""
 
 from __future__ import annotations
 
@@ -16,7 +10,6 @@ from ..models import Job, Profile
 from .base import Source
 
 _BROWSERS = Path("data/browser")
-_SLUG = re.compile(r"[^a-z0-9]+")
 
 
 @contextmanager
@@ -41,68 +34,6 @@ def browser_session(source: str, headless: bool = False):
             yield context
         finally:
             context.close()
-
-
-def _cards(context, base: str, href_needle: str, limit: int) -> list[Job]:
-    """Pull job-looking links off whatever page is already loaded."""
-    page = context.pages[0] if context.pages else context.new_page()
-    page.wait_for_timeout(4000)
-    out: list[Job] = []
-    seen: set[str] = set()
-
-    for anchor in page.query_selector_all(f'a[href*="{href_needle}"]'):
-        href = (anchor.get_attribute("href") or "").strip()
-        text = re.sub(r"\s+", " ", anchor.inner_text() or "").strip()
-        if not href or len(text) < 8:
-            continue
-        url = href if href.startswith("http") else f"{base}{href}"
-        if url in seen:
-            continue
-        seen.add(url)
-        out.append(
-            Job(
-                source="",
-                external_id=url,
-                title=text[:120],
-                company="",
-                url=url,
-            )
-        )
-        if len(out) >= limit:
-            break
-    return out
-
-
-class WellfoundSource(Source):
-    name = "wellfound"
-    fragile = True
-    BASE = "https://wellfound.com"
-
-    def fetch(self, profile: Profile) -> list[Job]:
-        out: list[Job] = []
-        with browser_session(self.name) as context:
-            for role in profile.target_roles[:3]:
-                slug = _SLUG.sub("-", role.lower()).strip("-")
-                context.pages[0].goto(f"{self.BASE}/role/r/{slug}/jobs", wait_until="domcontentloaded")
-                for job in _cards(context, self.BASE, "/jobs/", 25):
-                    job.source = self.name
-                    out.append(job)
-        return out
-
-
-class Talent500Source(Source):
-    name = "talent500"
-    fragile = True
-    BASE = "https://www.talent500.co"
-
-    def fetch(self, profile: Profile) -> list[Job]:
-        out: list[Job] = []
-        with browser_session(self.name) as context:
-            context.pages[0].goto(f"{self.BASE}/jobs", wait_until="domcontentloaded")
-            for job in _cards(context, self.BASE, "/job", 50):
-                job.source = self.name
-                out.append(job)
-        return out
 
 
 class YCSource(Source):

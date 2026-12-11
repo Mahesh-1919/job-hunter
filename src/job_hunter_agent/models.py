@@ -25,7 +25,7 @@ class Job:
     def key(self) -> str:
         return f"{self.source}:{self.external_id}"
 
-    def brief(self) -> str:
+    def brief(self, desc_chars: int = 1500) -> str:
         """Compact text block handed to the scoring LLM."""
         parts = [
             f"Title: {self.title}",
@@ -36,9 +36,9 @@ class Job:
         if self.salary:
             parts.append(f"Salary: {self.salary}")
         if self.tags:
-            parts.append(f"Tags: {', '.join(self.tags[:12])}")
+            parts.append("Tags: " + ", ".join(str(t) for t in self.tags[:12]))
         if self.description:
-            parts.append(f"Description: {self.description[:1500]}")
+            parts.append(f"Description: {self.description[:desc_chars]}")
         return "\n".join(parts)
 
 
@@ -50,7 +50,7 @@ class ResumeVariant:
     text: str = ""
 
     def brief(self) -> str:
-        return f"- {self.name} ({', '.join(self.tags)}): {self.text[:1200]}"
+        return f"- {self.name} ({', '.join(self.tags)}): {self.text[:3000]}"
 
 
 @dataclass
@@ -70,6 +70,11 @@ class Profile:
     answers: dict[str, str]
     resumes: list[ResumeVariant]
     sources: dict[str, bool]
+    resume_tex: str = "resumes/master.tex"
+    country: str = ""
+    current_title: str = ""
+    current_company: str = ""
+    skills_extra: list[str] = field(default_factory=list)  # known but not on the resume; the tailor may claim these
 
     @property
     def full_name(self) -> str:
@@ -80,6 +85,19 @@ class Profile:
             if r.name == name:
                 return r
         return self.resumes[0] if self.resumes else None
+
+    def scoring_brief(self) -> str:
+        """Just what a fit score needs. Form answers and contact details only burn tokens."""
+        w = self.work or {}
+        conditions = "; ".join(f"{k}={v}" for k, v in w.items() if v not in (None, "") and k != "expected_comp")
+        return (
+            f"YEARS OF EXPERIENCE: {self.years_experience}\n"
+            f"TARGET ROLES: {', '.join(self.target_roles)}\n"
+            f"SKILLS: {', '.join(self.skills + self.skills_extra)}\n"
+            f"AVOID: {', '.join(self.avoid)}\n"
+            f"CONDITIONS: {conditions}\n"
+            f"SUMMARY: {' '.join(self.summary.split())}"
+        )
 
     def brief(self) -> str:
         """What the LLM is allowed to know about the candidate."""

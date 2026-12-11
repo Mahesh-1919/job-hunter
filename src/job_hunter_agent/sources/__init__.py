@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from .ats import AshbySource, GreenhouseSource, LeverSource
 from .base import Source
-from .browser_sources import Talent500Source, WellfoundSource, YCSource
+from .browser_sources import YCSource
 from .feeds import (
     ArbeitnowSource,
     HackerNewsSource,
@@ -23,8 +23,6 @@ ALL: list[Source] = [
     GreenhouseSource(),
     LeverSource(),
     AshbySource(),
-    WellfoundSource(),
-    Talent500Source(),
 ]
 
 

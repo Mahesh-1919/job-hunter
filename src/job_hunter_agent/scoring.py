@@ -6,7 +6,7 @@ from .llm import ask_json
 from .models import Job, Profile
 from .prompts import SCORING_SYSTEM
 
-BATCH = 20  # jobs per LLM call - keeps each prompt inside a sane window
+BATCH = 8  # jobs per call; Groq free tier allows ~8k tokens/minute, so prompts stay small
 
 
 def _chunks(items: list, size: int):
@@ -15,13 +15,9 @@ def _chunks(items: list, size: int):
 
 
 def _user_prompt(profile: Profile, jobs: list[Job]) -> str:
-    resumes = "\n".join(r.brief() for r in profile.resumes) or "(none provided)"
-    blocks = "\n\n".join(f"JOB KEY: {j.key}\n{j.brief()}" for j in jobs)
-    return (
-        f"CANDIDATE PROFILE\n{profile.brief()}\n\n"
-        f"RESUME VARIANTS\n{resumes}\n\n"
-        f"JOBS\n{blocks}"
-    )
+    # The profile already carries skills + summary; the full resume would only burn tokens.
+    blocks = "\n\n".join(f"JOB KEY: {j.key}\n{j.brief(desc_chars=600)}" for j in jobs)
+    return f"CANDIDATE PROFILE\n{profile.scoring_brief()}\n\nJOBS\n{blocks}"
 
 
 def score_jobs(llm, profile: Profile, jobs: list[Job]) -> dict[str, dict]:
@@ -41,6 +37,5 @@ def score_jobs(llm, profile: Profile, jobs: list[Job]) -> dict[str, dict]:
                 "score": int(value.get("score") or 0),
                 "reasons": str(value.get("reasons") or ""),
                 "missing": [str(m) for m in (value.get("missing") or [])],
-                "best_resume": str(value.get("best_resume") or ""),
             }
     return scores
